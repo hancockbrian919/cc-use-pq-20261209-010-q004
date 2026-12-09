@@ -37,7 +37,7 @@ function resources(timings) {
   }));
 }
 
-export async function browserRun({ mode = 'split', small = false, seed, journey }) {
+export async function browserRun({ mode = 'split', small = false, seed, journey, entry = '/' }) {
   const temporary = await mkdtemp(join(tmpdir(), 'response-drill-'));
   let browser, server;
   try {
@@ -82,7 +82,7 @@ export async function browserRun({ mode = 'split', small = false, seed, journey 
       await connection.send('Emulation.setCPUThrottlingRate', { rate: 3 });
     }
     await connection.send('Performance.enable');
-    await page.goto(server.url);
+    await page.goto(new URL(entry, server.url).href);
     await page.locator('#heading[data-placeholder], #heading h2[data-id]').waitFor();
     await page.locator('#results li').first().waitFor();
     const initial = await entries(page);

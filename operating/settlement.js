@@ -48,10 +48,13 @@ export function postSettlement(file, input, at) {
   requireFact(!plan.missing.length, 'unreported', '仍有站点未提交实测回执', 409);
   requireFact(integer(input.expected, 0, 9999, '最近结算编号') === plan.number && input.stamp === plan.stamp,
     'settlement-stale', '结算依据已改变，请重新复核', 409);
+  requireFact(!file.statements.some(statement => statement.deliveredAt),
+    'appeal-required', '已有账送达，计量改动须经送达后申诉与审批处置', 409);
   requireFact(!file.statements.length || debtOf(file).changed,
     'same-statement', '目前计量依据已经结算', 409);
   const statement = {
     ...plan, number: plan.number + 1, previous: plan.number || null,
+    kind: 'original', seq: file.sequence + 1,
     basis: file.dispatch.version, note: word(input.note, '结算说明'), at,
   };
   file.statements.push(statement);

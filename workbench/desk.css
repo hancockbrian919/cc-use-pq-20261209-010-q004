@@ -78,9 +78,30 @@ th { background: #e6eff4; }
 details { margin-block: .65rem; }
 summary { cursor: pointer; }
 fieldset { min-width: 0; margin-block: .6rem; border: 1px solid var(--line); border-radius: .25rem; }
+.bill-entry { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-block: .4rem; }
+.bill-entry button { flex: 1 1 auto; text-align: left; }
+.badge {
+  display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .82rem;
+  background: #dcefe4; color: #1d6b3a; border: 1px solid #9cc9ad; white-space: nowrap;
+}
+.appeal-list button { display: block; width: 100%; text-align: left; margin-block: .35rem; }
+.grant-check, .slot-check {
+  display: inline-flex; align-items: center; gap: .35rem; margin: .15rem .7rem .15rem 0;
+  font-weight: normal; white-space: nowrap;
+}
+.grant-check input, .slot-check input { width: auto; }
+.slot-picks { display: flex; flex-wrap: wrap; gap: .15rem; }
+.claim-builder select { width: 100%; margin-block: .3rem; }
+.appeal-decide fieldset { margin-block: .5rem; }
+.appeal-decide .form-row button { flex: 1 1 auto; }
+#stage h4 { margin: .9rem 0 .35rem; }
 @media (max-width: 46rem) {
   .desk { grid-template-columns: 1fr; padding: .6rem; }
   .directory, article { padding: .65rem; }
   #results { max-height: 11rem; overflow: auto; }
   canvas { height: 14rem; }
+  .bill-entry button { flex-basis: 100%; }
+  .appeal-decide .form-row { flex-direction: column; }
+  .appeal-decide .form-row button { width: 100%; }
+  td, th { padding: .3rem .35rem; }
 }

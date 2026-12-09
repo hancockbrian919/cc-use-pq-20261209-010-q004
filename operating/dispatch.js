@@ -3,9 +3,10 @@ import { requireFact, integer, word } from './contract.js';
 import { schedule } from './capacity.js';
 import { acceptMeter } from './delivery.js';
 import { debtOf, postSettlement } from './settlement.js';
+import { decideAppeal, deliverStatement, fileAppeal } from './appeal.js';
 
 export function freshCase(id) {
-  return { id, sequence: 0, draft: null, dispatch: null, meters: {}, statements: [] };
+  return { id, sequence: 0, draft: null, dispatch: null, meters: {}, statements: [], appeals: [] };
 }
 
 export function evaluate(notice, file, value) {
@@ -59,6 +60,9 @@ export const actions = Object.freeze({
   dispatch: activate,
   meter: takeMeter,
   settle: (file, _notice, payload, at) => postSettlement(file, payload, at),
+  deliver: deliverStatement,
+  appeal: fileAppeal,
+  decide: decideAppeal,
 });
 
 export function summary(file) {
@@ -66,7 +70,14 @@ export function summary(file) {
   return {
     id: file.id, sequence: file.sequence, draft: file.draft?.version ?? null,
     dispatch: file.dispatch?.version ?? null,
-    statements: file.statements.map(({ number, at, net, basis }) => ({ number, at, net, basis })),
+    statements: file.statements.map(({ number, at, net, basis, kind, deliveredAt, deadline, appeal, target }) => ({
+      number, at, net, basis, kind: kind ?? 'original',
+      deliveredAt: deliveredAt ?? null, deadline: deadline ?? null,
+      appeal: appeal ?? null, target: target ?? null,
+    })),
+    appeals: (file.appeals ?? []).map(({ number, id, statement, status, filedAt, adjustment, cells }) => ({
+      number, id, statement, status, filedAt, adjustment: adjustment ?? null, cellCount: cells.length,
+    })),
     ...debt,
   };
 }

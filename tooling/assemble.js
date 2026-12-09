@@ -17,6 +17,7 @@ export async function assemble(mode = 'split', destination = join(root, 'dist'))
     const { output } = await graph.write({
       dir: join(scratch, 'chunks'),
       format: 'es',
+      compact: true,
       inlineDynamicImports: mode === 'inline',
       chunkFileNames: '[name]-[hash].js',
       entryFileNames: '[name]-[hash].js',

@@ -6,6 +6,8 @@ const tabs = {
   plan: () => import('./planning.js'),
   meter: () => import('./measure.js'),
   bill: () => import('./review.js'),
+  detail: () => import('./bill-detail.js'),
+  appeal: () => import('./appeal.js'),
   trace: () => import('./timeline.js'),
 };
 
@@ -31,9 +33,12 @@ function stateFromAddress() {
   return [id, Object.hasOwn(tabs, tab) ? tab : null];
 }
 
-function navigate(id, tab) {
+function navigate(id, tab, extra = {}) {
   const query = new URLSearchParams({ notice: id });
   if (tab) query.set('view', tab);
+  for (const [key, value] of Object.entries(extra)) {
+    if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
+  }
   history.pushState(null, '', '?' + query);
   selected = id;
   section = tab;
@@ -55,11 +60,15 @@ function selectTab() {
 }
 
 function describe(notice, progress) {
+  const delivered = progress.statements?.some(item => item.deliveredAt);
+  const openAppeals = progress.appeals?.filter(item => item.status === 'open').length ?? 0;
   const states = [
     progress.draft ? '草案 ' + progress.draft : '尚未保存草案',
     progress.dispatch ? '已发出调度 ' + progress.dispatch : null,
     progress.number ? '最新结算第 ' + progress.number + ' 版' : null,
-    progress.changed ? '有新计量待复核' : null,
+    delivered ? '已有账送达' : null,
+    openAppeals ? openAppeals + ' 笔申诉待审批' : null,
+    progress.changed && !delivered ? '有新计量待复核' : null,
   ].filter(Boolean);
   heading.replaceChildren(
     el('h2', { 'data-id': notice.id }, notice.title),
@@ -79,6 +88,8 @@ async function refresh() {
   const { signal } = controller;
   const id = selected;
   const tab = section;
+  const params = new URLSearchParams(location.search);
+  const go = (next, extra) => navigate(id, next, extra);
   const current = () => controller === active;
   const read = (path, values) => api(path, { id, ...values }, { signal });
   const report = error => {
@@ -106,11 +117,13 @@ async function refresh() {
   panel.replaceChildren();
   panel.removeAttribute('data-ready');
   try {
-    const [payload, view] = await Promise.all([read('case'), tab ? tabs[tab]() : null]);
+    // 冷开旧账深链（账单 + 结算编号）走轻量明细模块，避开整个复核看板。
+    const viewName = tab === 'bill' && params.get('statement') ? 'detail' : tab;
+    const [payload, view] = await Promise.all([read('case'), viewName ? tabs[viewName]() : null]);
     if (!current()) return;
     describe(payload.notice, payload.progress);
     if (!view) return;
-    const rendered = await view.render({ ...payload, read, write, report, probe });
+    const rendered = await view.render({ ...payload, read, write, report, probe, params, go });
     if (!current()) return;
     panel.replaceChildren(...rendered.content);
     if (rendered.connect) dispose = rendered.connect();

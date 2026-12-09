@@ -7,6 +7,7 @@ import { RuleError, requireFact } from './operating/contract.js';
 import { detail, directory, findNotice, firstNotice } from './operating/notices.js';
 import { evaluate, summary, actions } from './operating/dispatch.js';
 import { selectStatement, previewSettlement, compareStatements } from './operating/settlement.js';
+import { appealsView, appealView, ledgerView } from './operating/appeal.js';
 import { capacityView, meterView, timelineView } from './operating/views.js';
 
 const home = fileURLToPath(new URL('.', import.meta.url));
@@ -36,6 +37,9 @@ const reads = {
   statement: (register, query, id) => selectStatement(register.current(id), scalar(query, 'number', 0)),
   compare: (register, query, id) => compareStatements(register.current(id),
     scalar(query, 'from', 0), scalar(query, 'to', 0)),
+  appeals: (register, _query, id) => appealsView(register.current(id), register.now()),
+  appeal: (register, query, id) => appealView(register.current(id), scalar(query, 'number', 0), register.now()),
+  ledger: (register, _query, id) => ledgerView(register.current(id)),
 };
 
 function json(response, status, payload) {

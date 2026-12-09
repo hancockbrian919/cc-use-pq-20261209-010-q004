@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { browserRun } from './observe.js';
-import { complete, graph, openTab } from './browser.js';
-import { example } from './sample.js';
+import { appealJourney, complete, graph, openTab, APPEAL_DEEP_ENTRY } from './browser.js';
+import { example, appealExample } from './sample.js';
 
 async function shortlist(page) {
   const scope = page.locator('#filter');
@@ -23,15 +23,25 @@ const situations = Object.freeze({
   complete: { journey: complete },
   chart: { journey: graph, seed: example },
   shortlist: { journey: shortlist, seed: register => example(register, { missing: true }) },
+  appeal: {
+    journey: appealJourney,
+    seed: register => appealExample(register, { mode: 'open' }),
+    entry: APPEAL_DEEP_ENTRY,
+  },
 });
 
 async function main(args) {
   const [mode, device, situation, output] = args;
   if (!['split', 'inline'].includes(mode) || !['desktop', 'narrow'].includes(device) ||
       !Object.hasOwn(situations, situation) || args.length > 4) {
-    throw new Error('用法：node tooling/profile.js split|inline desktop|narrow complete|chart|shortlist [新文件]');
+    throw new Error('用法：node tooling/profile.js split|inline desktop|narrow complete|chart|shortlist|appeal [新文件]');
   }
   const result = await browserRun({ mode, small: device === 'narrow', ...situations[situation] });
+  if (situation === 'appeal') {
+    assert.ok(result.observed.coldWithinLimit, '冷开旧账脚本超过 14 KiB');
+    assert.equal(result.observed.decision, 'partial');
+    assert.ok(result.observed.returnedBillSeesDelivered);
+  }
   const payload = JSON.stringify(result, null, 2) + '\n';
   if (output) {
     await writeFile(output, payload, { flag: 'wx' });

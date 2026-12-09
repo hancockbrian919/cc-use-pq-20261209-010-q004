@@ -28,20 +28,28 @@ export function acceptMeter(caseFile, payload, at) {
   return { receipt, effect: receipts.at(-1) === receipt ? 'effective' : 'historical' };
 }
 
+export function slotRow(dispatch, site, index, evidence) {
+  const assignment = dispatch.plan.stations.find(row => row.site === site);
+  const promised = assignment.reduction[index];
+  const slot = dispatch.start + index;
+  const baseline = dispatch.baselines[site][index];
+  const rate = dispatch.plan.slots[index].rate;
+  const actual = evidence?.measured[index] ?? null;
+  const response = actual === null ? null : Math.max(0, baseline - actual);
+  const eligible = response === null ? null : Math.min(promised, response);
+  const missed = eligible === null ? null : promised - eligible;
+  return {
+    slot, promised, baseline, actual, response, eligible, missed, rate,
+    rewardQuarters: eligible === null ? null : eligible * rate,
+    penaltyQuarters: missed === null ? null : missed * rate,
+  };
+}
+
 export function delivered(dispatch, meters) {
   return dispatch.plan.stations.map(assignment => {
     const evidence = meters[assignment.site]?.at(-1);
-    const refreshed = assignment.reduction.map((promised, index) => {
-      const slot = dispatch.start + index;
-      const baseline = dispatch.baselines[assignment.site][index];
-      const actual = evidence?.measured[index] ?? null;
-      const response = actual === null ? null : Math.max(0, baseline - actual);
-      const eligible = response === null ? null : Math.min(promised, response);
-      return {
-        slot, promised, baseline, actual, response, eligible,
-        missed: eligible === null ? null : promised - eligible,
-      };
-    });
+    const refreshed = assignment.reduction.map((_promised, index) =>
+      slotRow(dispatch, assignment.site, index, evidence));
     return {
       site: assignment.site,
       revision: evidence?.revision ?? null,

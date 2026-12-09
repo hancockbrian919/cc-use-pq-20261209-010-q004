@@ -68,6 +68,9 @@ export function openRegister(file, clock = () => new Date()) {
     if (loaded.id !== id || loaded.sequence !== row.seq || stateOf(loaded) !== row.stage) {
       throw new Error('账本状态与演练序号不一致');
     }
+    if (!Array.isArray(loaded.appeals)) loaded.appeals = [];
+    if (!Array.isArray(loaded.statements)) loaded.statements = [];
+    if (!loaded.meters || typeof loaded.meters !== 'object') loaded.meters = {};
     return loaded;
   }
 
@@ -102,6 +105,7 @@ export function openRegister(file, clock = () => new Date()) {
   return {
     current,
     perform,
+    now: () => clock().toISOString(),
     stages() {
       return Object.fromEntries(stages.all().map(row => [row.id, row.stage]));
     },
